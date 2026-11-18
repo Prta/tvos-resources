@@ -29,7 +29,8 @@ važenja; isključuje se s `--bez-kartica`.
 
 Eurospin dio tjednih akcija ne upisuje u službeni cjenik (npr. 9. 11. 2026. trajno mlijeko
 3,5% 1 l: cjenik 1,09 €, akcija 0,65 €). Te akcije skripta preuzima sa stranice
-https://www.eurospin.hr/akcija/ i povezuje s cjenikom po šifri iz naziva slike proizvoda.
+https://www.eurospin.hr/akcija/ i povezuje s cjenikom po šifri iz naziva slike proizvoda. Od studenoga 2026.
+stranica ne navodi trajanje akcije, pa se akcija računa do sljedećeg dana (osvježava se svaki dan).
 
 **Plodine Card** ponude i kupone Plodine objavljuju samo kao slike
 (https://www.plodine.hr/akcije/218/plodine-card-ponude-i-kuponi). Postupak u dva koraka:
@@ -51,6 +52,10 @@ regije (obala ili kontinent), prema poštanskim brojevima iz poslovnica svih lan
 Ostale trgovine (stanje 9. 11. 2026.): Lidl Plus, Spar, Studenac (Moj Studenac) i dio
 Konzuma (MultiPlus BONUS, „Kupon po tvom” s povratom u BONUS eurima) imaju osobne kupone
 samo u aplikaciji; aplikacija ih čita sa snimki zaslona (i duge snimke, izrezane na dijelove).
+
+**Nepotpuna dnevna arhiva:** arhiva tekućeg dana na cijene.dev puni se tijekom dana (17. 11. 2026. u 19 h
+još nije imala Konzum ni Studenac). Ako u najnovijoj arhivi nedostaje neki od glavnih lanaca, skripta uzima
+arhivu prethodnog dana.
 
 **Količine u nazivima:** Lidl količinu ne piše u nazivu nego u polju `unit` ("7Days Kroasan kakao"
 + "60g"), pa je skripta dopisuje u naziv kad je naziv nema; bez toga se pakiranja ne mogu uspoređivati.

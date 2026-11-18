@@ -30,7 +30,7 @@ import unicodedata
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from vrste import VRSTE, categorize  # noqa: E402
@@ -102,11 +102,23 @@ def open_csv(archive: zipfile.ZipFile, path: str):
     return csv.DictReader(io.TextIOWrapper(archive.open(path), encoding="utf-8", newline=""))
 
 
-def latest_archive_url() -> tuple[str, str]:
+def archive_urls() -> list[tuple[str, str]]:
+    """Arhive od najnovije prema starijima: [(url, datum), ...]."""
     with urllib.request.urlopen(ARCHIVE_LIST, timeout=60) as resp:
         archives = json.load(resp)["archives"]
-    newest = max(archives, key=lambda a: a["date"])
-    return newest["url"], newest["date"]
+    return [(a["url"], a["date"]) for a in sorted(archives, key=lambda a: a["date"], reverse=True)]
+
+
+# Lanci koji moraju biti u arhivi. Arhiva tekućeg dana puni se tijekom dana (17. 11. 2026. u 19 h
+# još nije imala Konzum ni Studenac), pa se tada uzima arhiva prethodnog dana.
+REQUIRED_CHAINS = ["konzum", "lidl", "kaufland", "spar", "plodine", "eurospin", "studenac"]
+
+
+def missing_chains(zip_path: str) -> list[str]:
+    with zipfile.ZipFile(zip_path) as archive:
+        sizes = {info.filename: info.file_size for info in archive.infolist()}
+    return [c for c in REQUIRED_CHAINS
+            if sizes.get(f"{c}/stores.csv", 0) < 100 or sizes.get(f"{c}/prices.csv", 0) < 100_000]
 
 
 def download(url: str) -> str:
@@ -217,14 +229,19 @@ def fetch_eurospin_offers() -> dict:
         dates = re.search(r'date_current_promo">\s*(\d{1,2})\.(\d{1,2})\.\s*-\s*(\d{1,2})\.(\d{1,2})\.', item)
         image = re.search(r'/smt/(\d+)\.(?:jpe?g|png|webp)', item)
         price = re.search(r'itemprop="price">\s*€\s*([\d.,]+)', item)
-        if not (dates and image and price):
+        if not (image and price):
             continue
         amount = price.group(1)
         if "," in amount:
             amount = amount.replace(".", "")
         cents_value = cents(amount)
         if cents_value:
-            period = (cents_value, day(dates.group(1), dates.group(2)), day(dates.group(3), dates.group(4)))
+            if dates:
+                period = (cents_value, day(dates.group(1), dates.group(2)), day(dates.group(3), dates.group(4)))
+            else:
+                # Od studenoga 2026. stranica ne navodi trajanje akcije: vrijedi danas i sutra,
+                # do sljedećeg dnevnog osvježavanja.
+                period = (cents_value, today.isoformat(), (today + timedelta(days=1)).isoformat())
             found[image.group(1).zfill(9)].add(period)
     return {pid: sorted(periods, key=lambda p: p[1]) for pid, periods in found.items()}
 
@@ -670,9 +687,15 @@ def main() -> None:
     if args.zip:
         zip_path, archive_date = args.zip, args.datum or date.today().isoformat()
     else:
-        url, archive_date = latest_archive_url()
-        print(f"Preuzimam {url}", file=sys.stderr)
-        zip_path = downloaded = download(url)
+        candidates = archive_urls()[:3]
+        for n, (url, archive_date) in enumerate(candidates):
+            print(f"Preuzimam {url}", file=sys.stderr)
+            zip_path = downloaded = download(url)
+            missing = missing_chains(zip_path)
+            if not missing or n == len(candidates) - 1:
+                break
+            print(f"Upozorenje: arhiva {archive_date} još nema lanaca {', '.join(missing)}, uzimam prethodnu", file=sys.stderr)
+            os.unlink(downloaded)
 
     try:
         data = build(zip_path, archive_date, args.grad, card_sources, args.plodine)
