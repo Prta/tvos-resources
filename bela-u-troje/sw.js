@@ -1,7 +1,7 @@
 // Offline support for Bela u troje. The page itself is fetched network-first so
 // updates arrive as soon as there is a connection; everything else is cache-first.
-const CACHE = "bela-u-troje-v2";
-const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "bela-u-troje-v3";
+const CORE = ["./", "./index.html", "./manifest.webmanifest", "./zir-192.png", "./zir-512.png", "./zir-180.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
