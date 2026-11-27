@@ -190,7 +190,12 @@ dialog::backdrop { background: rgba(10, 14, 24, 0.5); }
 dialog form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 5px; }
 .field label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-.names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.seats { display: flex; flex-direction: column; gap: 6px; }
+.seat { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 42px 42px; gap: 6px; align-items: center; }
+.seat .num { color: var(--muted); font-weight: 700; }
+.mv { border: 1px solid var(--line); background: var(--chip); border-radius: 8px; height: 40px; font-size: 1.05rem; font-weight: 700; }
+.mv:disabled { opacity: 0.3; cursor: default; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--pen); text-decoration: underline; font-size: 0.85rem; font-weight: 600; }
 .small { font-size: 0.8rem; color: var(--muted); margin: 0; }
 
 @media (max-width: 420px) {
@@ -264,7 +269,7 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
   <section class="card" id="entry" aria-labelledby="entryTitle">
     <div class="card-head">
       <h2 id="entryTitle">Nova ruka</h2>
-      <span class="dealer" id="dealerInfo"></span>
+      <span class="dealer"><span id="dealerInfo"></span> · <button type="button" class="linkbtn" id="btnSeat">Raspored</button></span>
     </div>
 
     <div>
@@ -418,10 +423,10 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
     <h2>Nova igra</h2>
     <div class="field">
       <label>Igrači, redom kako sjede (smjer igre)</label>
-      <div class="names">
-        <input type="text" id="n0" maxlength="14" aria-label="Igrač 1" list="knownNames" autocomplete="off">
-        <input type="text" id="n1" maxlength="14" aria-label="Igrač 2" list="knownNames" autocomplete="off">
-        <input type="text" id="n2" maxlength="14" aria-label="Igrač 3" list="knownNames" autocomplete="off">
+      <div class="seats" id="newSeats">
+        <div class="seat"><span class="num">1.</span><input type="text" id="n0" maxlength="14" aria-label="Igrač 1" list="knownNames" autocomplete="off"><button type="button" class="mv" data-s="n" data-j="0" data-d="-1" aria-label="Pomakni gore" disabled>↑</button><button type="button" class="mv" data-s="n" data-j="0" data-d="1" aria-label="Pomakni dolje">↓</button></div>
+        <div class="seat"><span class="num">2.</span><input type="text" id="n1" maxlength="14" aria-label="Igrač 2" list="knownNames" autocomplete="off"><button type="button" class="mv" data-s="n" data-j="1" data-d="-1" aria-label="Pomakni gore">↑</button><button type="button" class="mv" data-s="n" data-j="1" data-d="1" aria-label="Pomakni dolje">↓</button></div>
+        <div class="seat"><span class="num">3.</span><input type="text" id="n2" maxlength="14" aria-label="Igrač 3" list="knownNames" autocomplete="off"><button type="button" class="mv" data-s="n" data-j="2" data-d="-1" aria-label="Pomakni gore">↑</button><button type="button" class="mv" data-s="n" data-j="2" data-d="1" aria-label="Pomakni dolje" disabled>↓</button></div>
       </div>
       <datalist id="knownNames"></datalist>
     </div>
@@ -451,6 +456,22 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
     <p class="small">Trenutna partija bit će zamijenjena novom.</p>
     <div class="form-actions">
       <button class="btn primary" id="dlgStart" value="start">Počni igru</button>
+      <button class="btn" value="cancel" formnovalidate>Odustani</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgSeat">
+  <form method="dialog" id="seatForm">
+    <h2>Raspored sjedenja</h2>
+    <p class="small">Poredaj igrače kako sjedite, u smjeru igre. Bodovi ostaju uz igrače. Ovdje možeš i ispraviti ime.</p>
+    <div class="seats" id="seatRows"></div>
+    <div class="field">
+      <label for="seatDealer">Sljedeću ruku dijeli</label>
+      <select id="seatDealer"></select>
+    </div>
+    <div class="form-actions">
+      <button class="btn primary" value="save">Spremi raspored</button>
       <button class="btn" value="cancel" formnovalidate>Odustani</button>
     </div>
   </form>
@@ -858,6 +879,63 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
   }
   ["n0", "n1", "n2"].forEach((id) => $(id).addEventListener("input", fillDealerSelect));
   $("btnNew").addEventListener("click", openDialog);
+
+  // ---- moving players up and down (new game and seating dialogs) ----
+  function swapSeat(pfx, j, d) {
+    const a = $(pfx + j), b = $(pfx + (j + d));
+    if (!a || !b) return;
+    [a.value, b.value] = [b.value, a.value];
+    [a.dataset.orig, b.dataset.orig] = [b.dataset.orig, a.dataset.orig];
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".mv"); if (!b || b.disabled) return;
+    swapSeat(b.dataset.s, Number(b.dataset.j), Number(b.dataset.d));
+    if (b.dataset.s === "n") fillDealerSelect(); else fillSeatDealer();
+  });
+
+  // ---- seating dialog: reorder or rename players mid-game ----
+  const dlgSeat = $("dlgSeat");
+  function fillSeatDealer() {
+    const sel = $("seatDealer"), cur = sel.value;
+    sel.innerHTML = [0, 1, 2].map((j) => {
+      const el = $("s" + j);
+      return `<option value="${el.dataset.orig}">${esc(el.value.trim() || state.players[Number(el.dataset.orig)])}</option>`;
+    }).join("");
+    if (cur !== "") sel.value = cur;
+  }
+  function openSeat() {
+    $("seatRows").innerHTML = state.players.map((p, j) =>
+      `<div class="seat"><span class="num">${j + 1}.</span><input type="text" id="s${j}" data-orig="${j}" maxlength="14" aria-label="Igrač ${j + 1}" value="${esc(p)}">` +
+      `<button type="button" class="mv" data-s="s" data-j="${j}" data-d="-1" aria-label="Pomakni gore"${j === 0 ? " disabled" : ""}>↑</button>` +
+      `<button type="button" class="mv" data-s="s" data-j="${j}" data-d="1" aria-label="Pomakni dolje"${j === 2 ? " disabled" : ""}>↓</button></div>`).join("");
+    $("seatDealer").value = "";
+    fillSeatDealer();
+    $("seatDealer").value = String(dealerOf(state.hands.length));
+    if (typeof dlgSeat.showModal === "function") dlgSeat.showModal(); else dlgSeat.setAttribute("open", "");
+  }
+  $("seatRows").addEventListener("input", fillSeatDealer);
+  $("btnSeat").addEventListener("click", openSeat);
+  $("seatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const action = e.submitter ? e.submitter.value : "save";
+    if (action === "save") {
+      const perm = [0, 1, 2].map((j) => Number($("s" + j).dataset.orig));
+      const names = [0, 1, 2].map((j) => $("s" + j).value.trim() || state.players[perm[j]]);
+      const inv = [];
+      perm.forEach((o, j) => (inv[o] = j));
+      const mapArr = (a) => (Array.isArray(a) ? [0, 1, 2].map((j) => a[perm[j]]) : a);
+      const mapIdx = (i) => (typeof i === "number" && i >= 0 ? inv[i] : i);
+      state.hands = state.hands.map((h) => Object.assign({}, h, {
+        caller: mapIdx(h.caller), cards: mapArr(h.cards), zv: mapArr(h.zv), stig: mapIdx(h.stig), dosta: mapIdx(h.dosta),
+      }));
+      state.players = names;
+      const played = state.hands.filter((h) => !h.replay).length;
+      const dealerNew = inv[Number($("seatDealer").value)];
+      state.firstDealer = (((dealerNew - played) % 3) + 3) % 3;
+      save(); clearForm(); buildForm(); render(); syncRecord();
+    }
+    if (typeof dlgSeat.close === "function") dlgSeat.close(); else dlgSeat.removeAttribute("open");
+  });
   $("dlgForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const action = e.submitter ? e.submitter.value : "start";
