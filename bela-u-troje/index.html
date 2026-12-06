@@ -30,6 +30,8 @@
   --red: #c23a2b;
   --good: #23784a;
   --chip: #eceff5;
+  --card-face: #ffffff;
+  --card-edge: #c9ced8;
   --f-display: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --f-num: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
@@ -67,7 +69,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 /* header */
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.top h1 .suit { color: var(--red); }
+.top h1 .suit { display: inline-block; width: 0.8em; height: 0.8em; vertical-align: -0.05em; }
 .meta { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
 .meta b { color: var(--ink); }
 .actions { display: flex; gap: 8px; }
@@ -118,7 +120,9 @@ tbody tr:hover td { background: var(--grid); }
 tbody tr.editing td { background: var(--grid); box-shadow: inset 0 0 0 0 transparent; }
 td.n { color: var(--muted); font-size: 0.8rem; padding-top: 10px; }
 .pts { font-family: var(--f-num); font-weight: 600; font-size: 1.2rem; line-height: 1.2; color: var(--pen); }
-.pts .mark { font-family: var(--f-body); font-size: 0.8rem; margin-right: 4px; color: var(--red); }
+.pts .mark { font-family: var(--f-body); font-size: 0.7rem; margin-right: 4px; color: var(--red); text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 0.15em; }
+.mini-card { display: inline-grid; place-items: center; width: 15px; height: 20px; margin-right: 5px; vertical-align: -0.1em; background: var(--card-face); border: 1px solid var(--card-edge); border-radius: 3px; }
+.mini-card svg { width: 11px; height: 11px; }
 .pts.fell { color: var(--red); }
 .pts.zero { color: var(--muted); }
 .cum { display: block; font-size: 0.72rem; color: var(--muted); }
@@ -138,9 +142,15 @@ tfoot td:first-child { font-family: var(--f-body); font-size: 0.8rem; font-weigh
   border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.92rem; min-width: 0;
 }
 .seg button[aria-pressed="true"] { background: var(--pen); border-color: var(--pen); color: var(--paper); }
-.seg.suits button { font-size: 1.15rem; padding: 4px 14px; }
-.seg.suits button .r { color: var(--red); }
-.seg.suits button[aria-pressed="true"] .r { color: inherit; }
+/* trump suits drawn as little playing cards: white card face, red herc/karo, black tref/pik */
+.suitrow { display: flex; gap: 12px; flex-wrap: wrap; }
+.suitbtn { border: 0; background: none; padding: 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pip-card { width: 46px; height: 62px; display: grid; place-items: center; background: var(--card-face); border: 1px solid var(--card-edge); border-radius: 6px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); transition: transform .15s ease; }
+.pip-card svg { width: 28px; height: 28px; }
+.sname { font-size: 0.78rem; color: var(--muted); line-height: 1; }
+.suitbtn[aria-pressed="true"] .pip-card { outline: 3px solid var(--pen); outline-offset: 2px; transform: translateY(-3px); }
+.suitbtn[aria-pressed="true"] .sname { color: var(--ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .pip-card { transition: none; } }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .prow { display: grid; grid-template-columns: minmax(0, 1fr) 92px 92px; gap: 8px; align-items: center; }
 .prow.head { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -236,10 +246,16 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
 
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s-herc" viewBox="0 0 100 100"><path fill="#c8102e" d="M50 90C21 66 6 50 6 31 6 17 17 7 30 7c9 0 16 5 20 13 4-8 11-13 20-13 13 0 24 10 24 24 0 19-15 35-44 59z"/></symbol>
+  <symbol id="s-karo" viewBox="0 0 100 100"><path fill="#c8102e" d="M50 4Q66 30 85 50 66 70 50 96 34 70 15 50 34 30 50 4z"/></symbol>
+  <symbol id="s-tref" viewBox="0 0 100 100"><g fill="#16181d"><circle cx="50" cy="28" r="20"/><circle cx="27" cy="60" r="20"/><circle cx="73" cy="60" r="20"/><circle cx="50" cy="50" r="12"/><path d="M46 56c0 20-4 31-15 38h38c-11-7-15-18-15-38z"/></g></symbol>
+  <symbol id="s-pik" viewBox="0 0 100 100"><path fill="#16181d" d="M50 5C79 30 94 45 94 62c0 13-10 22-22 22-9 0-15-4-19-10 1 10 5 16 14 21H33c9-5 13-11 14-21-4 6-10 10-19 10C16 84 6 75 6 62 6 45 21 30 50 5z"/></symbol>
+</svg>
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>Bela u troje <span class="suit" aria-hidden="true">♥</span></h1>
+      <h1>Bela u troje <svg class="suit" aria-hidden="true"><use href="#s-herc"/></svg></h1>
       <div class="meta" id="meta"></div>
     </div>
     <div class="actions">
@@ -263,7 +279,7 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
         <tfoot><tr id="padFoot"></tr></tfoot>
       </table>
     </div>
-    <p class="hint">Dodirni ruku u bloku da je ispraviš ili obrišeš. Crveni znak boje stoji uz igrača koji je zvao adut, a „pao” znači da nije prošao.</p>
+    <p class="hint">Dodirni ruku u bloku da je ispraviš ili obrišeš. Mala karta s bojom aduta stoji uz igrača koji je zvao adut, a „pao” znači da nije prošao.</p>
   </section>
 
   <section class="card" id="entry" aria-labelledby="entryTitle">
@@ -293,11 +309,11 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
 
     <div id="suitBox">
       <div class="lbl">Adut <span style="text-transform:none;letter-spacing:0;font-weight:400">(nije obavezno)</span></div>
-      <div class="seg suits" id="suitSeg">
-        <button type="button" data-suit="♥" aria-pressed="false" aria-label="Herc"><span class="r">♥</span></button>
-        <button type="button" data-suit="♦" aria-pressed="false" aria-label="Karo"><span class="r">♦</span></button>
-        <button type="button" data-suit="♣" aria-pressed="false" aria-label="Tref">♣</button>
-        <button type="button" data-suit="♠" aria-pressed="false" aria-label="Pik">♠</button>
+      <div class="suitrow" id="suitSeg">
+        <button type="button" class="suitbtn" data-suit="♥" aria-pressed="false" aria-label="Herc"><span class="pip-card"><svg aria-hidden="true"><use href="#s-herc"/></svg></span><span class="sname">herc</span></button>
+        <button type="button" class="suitbtn" data-suit="♦" aria-pressed="false" aria-label="Karo"><span class="pip-card"><svg aria-hidden="true"><use href="#s-karo"/></svg></span><span class="sname">karo</span></button>
+        <button type="button" class="suitbtn" data-suit="♣" aria-pressed="false" aria-label="Tref"><span class="pip-card"><svg aria-hidden="true"><use href="#s-tref"/></svg></span><span class="sname">tref</span></button>
+        <button type="button" class="suitbtn" data-suit="♠" aria-pressed="false" aria-label="Pik"><span class="pip-card"><svg aria-hidden="true"><use href="#s-pik"/></svg></span><span class="sname">pik</span></button>
       </div>
     </div>
 
@@ -481,6 +497,7 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
 (() => {
   const KEY = "bela-u-troje-v1";
   const TOTAL = 162, STIG = 90;
+  const SUIT_SYM = { "♥": "herc", "♦": "karo", "♣": "tref", "♠": "pik" };
   const $ = (id) => document.getElementById(id);
 
   const example = () => ({
@@ -761,7 +778,10 @@ dialog form { display: flex; flex-direction: column; gap: 14px; }
             const isCaller = i === h.caller;
             const fell = isCaller && !s.pass;
             const dash = s.dosta && i !== h.dosta;
-            const mark = isCaller ? `<span class="mark" title="zvao adut">${h.suit || "♦"}</span>` : "";
+            const sym = SUIT_SYM[h.suit];
+            const mark = !isCaller ? "" : sym
+              ? `<span class="mini-card" title="zvao adut: ${sym}"><svg aria-hidden="true"><use href="#s-${sym}"/></svg></span>`
+              : `<span class="mark" title="zvao adut">zvao</span>`;
             const notes = [];
             if (h.zv[i]) notes.push(`zv ${h.zv[i]}`);
             if (h.stig === i) notes.push("štiglja");
